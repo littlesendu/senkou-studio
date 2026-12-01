@@ -1,13 +1,27 @@
-# Card-key verification
+# 卡密验证与管理
 
-The activation page is intentionally absent from site navigation and includes `noindex` metadata. Its path is an unlisted entry point; access control is enforced by the API and the card state stored in EdgeOne Blob.
+## 管理页面
 
-## EdgeOne settings
+打开 [卡密管理](https://senkou.xyz/license-admin/)。页面可以每次生成 1–100 张卡密、复制或下载 TXT 文件，并通过输入完整卡密停用授权。
 
-Set `LICENSE_ADMIN_TOKEN` in the project's Cloud Function environment to a random value of at least 32 characters. Do not put it in the static site or the client application. The function stores only SHA-256 card-key hashes in the strong-consistency Blob store `senkou-license-cards`.
+卡密明文只在生成成功时返回一次。服务端只保存 SHA-256 哈希，因此页面不提供历史卡密列表；生成后请立刻保存。管理员令牌只放在当前页面内存中，刷新页面或点击“清除令牌”后需要重新输入。
 
-## Issue cards
+## 设置管理员令牌
 
-Set `SENKOU_LICENSE_ADMIN_TOKEN` in the local shell to the same admin token, then run `node license-tools/issue-license-cards.mjs 10 30` to issue ten cards with 30 days of access from first activation. The plaintext keys are returned once; save them securely. Each key binds to one device and can be revoked by posting `{ "action": "revoke", "cardKey": "..." }` to the license API with `Authorization: Bearer <admin token>`.
+1. 在 EdgeOne 控制台打开绑定 `senkou.xyz` 的生产项目。
+2. 进入云函数环境变量设置，新增 `LICENSE_ADMIN_TOKEN`。
+3. 使用密码管理器生成至少 32 个字符的随机值。不要把令牌放进 GitHub、网页代码或聊天记录。
+4. 保存环境变量。若 EdgeOne 没有自动重启云函数，则重新部署一次。
+5. 打开卡密管理页，在“管理员令牌”中输入同一个值并连接管理服务。
 
-The page and client use `https://senkou.xyz`. Set `SENKOU_SITE_ORIGIN` when issuing cards against a different host. The client requires the live status API to return an active, unexpired authorization each time it starts.
+第一次配置前，页面会显示“授权管理接口尚未配置”。这是因为发卡和停卡接口要求服务端先有管理员令牌。
+
+## 发卡与停卡
+
+填写数量和有效天数后生成卡密。有效期从用户首次激活时开始计算，每次最多 100 张，最长 3650 天。生成后请立即复制或下载并妥善保存。
+
+停卡时输入完整卡密并确认。停用不可撤销。每张卡只能绑定一台设备。
+
+也可以在本地设置 `SENKOU_LICENSE_ADMIN_TOKEN` 为同一个令牌，再运行 `node license-tools/issue-license-cards.mjs 10 30` 生成 10 张、每张 30 天有效的卡密。
+
+卡密激活页不在网站导航中，并设置了 `noindex`。路径未公开不等于访问控制，发卡和停卡操作仍由 `LICENSE_ADMIN_TOKEN` 保护。卡密及设备绑定存放在 EdgeOne 强一致 Blob 命名空间 `senkou-license-cards`，明文卡密不会写入存储。

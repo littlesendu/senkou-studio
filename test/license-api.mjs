@@ -31,6 +31,13 @@ const adminToken = 'test-admin-token-with-at-least-32-characters';
 const noAdmin = await call({ action: 'issue', count: 1, durationDays: 30 });
 assert.equal(noAdmin.response.status, 401);
 
+const unverified = await call({ action: 'check_admin' });
+assert.equal(unverified.response.status, 401);
+const verified = await call({ action: 'check_admin' }, { token: adminToken });
+assert.equal(verified.response.status, 200);
+assert.equal(verified.body.valid, true);
+assert.equal(database.size, 0);
+
 const issued = await call({ action: 'issue', count: 2, durationDays: 30 }, { token: adminToken });
 assert.equal(issued.response.status, 200);
 assert.equal(issued.body.keys.length, 2);
