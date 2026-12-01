@@ -1,0 +1,114 @@
+---
+layout: false
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#edf0ed">
+  <title>卡密验证 · SENKOU</title>
+  <link rel="stylesheet" href="/assets/welkin/style.css">
+  <style>
+    :root { color-scheme: light; accent-color: #b86649; }
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: #edf0ed; color: #1f2a23; font-family: "MiSans", "Microsoft YaHei", "PingFang SC", sans-serif; isolation: isolate; }
+    body::before { position: fixed; z-index: -1; inset: 0 50% 0 0; background: #213e2d; content: ""; pointer-events: none; }
+    ::selection { background: #c7d5ca; color: #1f2a23; }
+    .license-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(64px, 9vw, 128px); width: min(100%, 1120px); min-height: 100vh; margin: 0 auto; padding: 56px 32px; }
+    .license-identity { color: #f2f6f2; }
+    .license-brand { display: flex; align-items: center; gap: 13px; color: #e5eee7; font-size: 15px; font-weight: 600; }
+    .license-brand img { display: block; width: 44px; height: 44px; object-fit: contain; }
+    h1 { margin: 42px 0 12px; font-size: 30px; line-height: 1.25; font-weight: 600; }
+    .license-copy { max-width: 30ch; margin: 0; color: #d5e0d7; font-size: 14px; line-height: 1.8; }
+    .license-form { display: grid; gap: 17px; }
+    label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; }
+    input { display: block; width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid #b8c3ba; border-radius: 4px; background: #f8faf8; color: #1f2a23; font: inherit; font-size: 14px; }
+    input:focus-visible, button:focus-visible { outline: 2px solid #b86649; outline-offset: 2px; }
+    input#device-code { font-family: "Bahnschrift", "DIN Alternate", monospace; font-size: 12px; letter-spacing: 0; }
+    .license-submit { width: 100%; min-height: 48px; margin-top: 3px; border: 1px solid #213e2d; border-radius: 4px; background: #213e2d; color: #f5f8f5; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .18s ease, color .18s ease; }
+    .license-submit:hover:not(:disabled) { background: #315b40; border-color: #315b40; color: #fff; }
+    .license-submit:disabled { cursor: wait; opacity: .7; }
+    .license-status { min-height: 24px; margin: 1px 0 0; color: #4e5c53; font-size: 13px; line-height: 1.6; }
+    .license-status[data-state="error"] { color: #a33e36; }
+    .license-status[data-state="success"] { color: #306942; }
+    @media (max-width: 680px) { body::before { display: none; } .license-shell { grid-template-columns: minmax(0, 1fr); gap: 32px; width: min(100% - 40px, 480px); min-height: auto; padding: 40px 0 48px; } .license-identity { color: #1f2a23; } .license-brand { color: #253b2d; } h1 { margin-top: 28px; font-size: 26px; } .license-copy { color: #4e5c53; } .license-form { padding-top: 28px; border-top: 1px solid #bdc8bf; } }
+    @media (max-width: 360px) { .license-shell { width: min(100% - 32px, 480px); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="license-shell">
+    <section class="license-identity" aria-labelledby="license-title">
+      <div class="license-brand"><img src="/assets/welkin/studio-logo.svg" alt=""><span>SENKOU</span></div>
+      <h1 id="license-title">卡密验证</h1>
+      <p class="license-copy">授权成功后，卡密将绑定到对应设备。</p>
+    </section>
+    <form class="license-form" id="license-form" novalidate>
+      <div>
+        <label for="device-code">设备码</label>
+        <input id="device-code" name="deviceCode" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="64" required>
+      </div>
+      <div>
+        <label for="card-key">卡密</label>
+        <input id="card-key" name="cardKey" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="39" required>
+      </div>
+      <button class="license-submit" type="submit">验证并激活</button>
+      <p class="license-status" id="license-status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script type="module">
+    const apiUrl = '/api/service-entry/relay/04c5957e14044ea599e108022787061a/license';
+    const form = document.getElementById('license-form');
+    const deviceInput = document.getElementById('device-code');
+    const cardInput = document.getElementById('card-key');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const status = document.getElementById('license-status');
+    const initialDevice = new URLSearchParams(location.search).get('device') || '';
+    if (/^[a-f0-9]{64}$/i.test(initialDevice)) deviceInput.value = initialDevice.toLowerCase();
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const deviceId = deviceInput.value.trim().toLowerCase();
+      const cardKey = cardInput.value.trim().toUpperCase();
+      status.dataset.state = 'default';
+      if (!/^[a-f0-9]{64}$/.test(deviceId)) {
+        status.textContent = '设备码格式无效。';
+        status.dataset.state = 'error';
+        deviceInput.focus();
+        return;
+      }
+      if (!/^[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){7}$/.test(cardKey)) {
+        status.textContent = '请检查卡密格式。';
+        status.dataset.state = 'error';
+        cardInput.focus();
+        return;
+      }
+      submitButton.disabled = true;
+      submitButton.textContent = '正在验证';
+      status.textContent = '';
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          credentials: 'omit',
+          body: JSON.stringify({ action: 'activate', deviceId, cardKey })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.valid !== true) throw Error(result.message || '验证失败，请稍后重试。');
+        status.textContent = `激活成功，有效期至 ${new Date(result.expiresAt).toLocaleString('zh-CN')}`;
+        status.dataset.state = 'success';
+        cardInput.value = '';
+      } catch (error) {
+        status.textContent = error instanceof TypeError ? '无法连接授权服务，请检查网络后重试。' : error.message;
+        status.dataset.state = 'error';
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = '验证并激活';
+      }
+    });
+  </script>
+</body>
+</html>

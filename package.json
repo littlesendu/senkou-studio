@@ -17,7 +17,7 @@
     "arknights"
   ],
   "scripts": {
-    "test": "node test/review-ratings.mjs && node test/smoke.mjs && node test/touch.mjs && node test/input.mjs && node test/admin.mjs && node test/admin-login.mjs && node test/careers.mjs && node test/careers-consent.mjs && node test/service-consent.mjs && node test/controls.mjs",
+    "test": "node test/review-ratings.mjs && node test/smoke.mjs && node test/touch.mjs && node test/input.mjs && node test/admin.mjs && node test/admin-login.mjs && node test/careers.mjs && node test/careers-consent.mjs && node test/service-consent.mjs && node test/controls.mjs && node test/license-api.mjs",
     "test:admin": "node test/admin.mjs && node test/admin-login.mjs && node test/careers.mjs && node test/careers-consent.mjs",
     "build:site": "node build-site.cjs",
     "start:ps-api": "node start-ps-api.cjs",
@@ -43,6 +43,7 @@
     "cloud-functions/"
   ],
   "dependencies": {
+    "@edgeone/pages-blob": "^0.0.14",
     "hexo-util": "^4.0.0",
     "sharp": "^0.35.4"
   },
